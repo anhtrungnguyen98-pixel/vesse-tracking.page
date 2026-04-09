@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vietnam Survey Vessel Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #d1dbe8;
+    --border2: #e2eaf3;
+    --accent: #1a6cf5;
+    --accent-light: #e8f0fe;
+    --accent2: #f57c1a;
+    --accent2-light: #fff3e0;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --gold: #d97706;
+    --gold-light: #fef3c7;
+    --purple: #7c3aed;
+    --purple-light: #ede9fe;
+    --text: #1e293b;
+    --text2: #475569;
+    --text3: #94a3b8;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 36px; display: flex; align-items: center; justify-content: space-between;
+    height: 68px; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100;
+  }
+  .logo-area { display: flex; align-items: center; gap: 14px; }
+  .logo-hex {
+    width: 44px; height: 44px; background: linear-gradient(135deg, var(--accent), #4f8ef7);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; box-shadow: 0 4px 12px rgba(26,108,245,0.25);
+  }
+  .logo-text h1 { font-size: 19px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+  .logo-text h1 span { color: var(--accent); }
+  .logo-text p { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .live-badge {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--green-light); border: 1px solid #bbf7d0;
+    border-radius: 20px; padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--green);
+  }
+  .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+  .clock { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--text2); background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 16px; }
+
+  /* STATS BAR */
+  .stats-bar { background: var(--surface); border-bottom: 1px solid var(--border); display: grid; grid-template-columns: repeat(5,1fr); }
+  .stat-item { padding: 16px 28px; border-right: 1px solid var(--border2); transition: background .15s; }
+  .stat-item:last-child { border-right: none; }
+  .stat-item:hover { background: var(--surface2); }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .stat-value { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* TABS */
+  .tab-bar { background: var(--surface); border-bottom: 2px solid var(--border); padding: 0 36px; display: flex; }
+  .tab-btn {
+    padding: 14px 26px; font-size: 14px; font-weight: 600; color: var(--text3);
+    background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px;
+    cursor: pointer; transition: all .15s; display: flex; align-items: center; gap: 8px; font-family: 'Inter', sans-serif;
+  }
+  .tab-btn:hover { color: var(--text2); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-badge { background: var(--accent-light); color: var(--accent); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* TAB 1 — DETAIL */
+  .detail-layout { display: grid; grid-template-columns: 360px 1fr; min-height: calc(100vh - 218px); }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; max-height: calc(100vh - 218px); }
+  .sidebar-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--surface); z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-title { font-size: 13px; font-weight: 700; color: var(--text2); }
+  .filter-group { display: flex; gap: 4px; }
+  .filter-btn {
+    padding: 5px 12px; font-size: 11px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+    cursor: pointer; border-radius: 6px; transition: all .15s; font-family: 'Inter', sans-serif;
+  }
+  .filter-btn.active, .filter-btn:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+
+  /* VESSEL CARDS */
+  .vessel-card { padding: 14px 20px; border-bottom: 1px solid var(--border2); cursor: pointer; transition: all .15s; }
+  .vessel-card:hover { background: var(--surface2); }
+  .vessel-card.active { background: var(--accent-light); border-left: 3px solid var(--accent); padding-left: 17px; }
+  .vc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 3px; }
+  .vessel-name { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .vessel-owner { font-size: 12px; color: var(--text3); margin-bottom: 8px; }
+  .vessel-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; display: inline-flex; align-items: center; }
+  .tag-near { background: var(--green-light); color: var(--green); }
+  .tag-mid  { background: var(--accent-light); color: var(--accent); }
+  .tag-far  { background: var(--accent2-light); color: var(--accent2); }
+  .tag-flag { background: var(--gold-light); color: var(--gold); }
+  .tag-warn { background: var(--red-light); color: var(--red); }
+  .tag-purple { background: var(--purple-light); color: var(--purple); }
+  .vessel-route-preview { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 5px; }
+  .arrow { color: var(--accent); }
+
+  /* DETAIL PANEL */
+  .detail-panel { overflow-y: auto; max-height: calc(100vh - 218px); padding: 32px 40px; background: var(--bg); }
+  .detail-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text3); gap: 12px; padding-top: 80px; }
+  .detail-empty .big-icon { font-size: 80px; opacity: .3; }
+  .detail-empty p { font-size: 16px; font-weight: 600; color: var(--text3); }
+  .detail-empty small { font-size: 13px; color: var(--text3); opacity: .7; }
+  .detail-vessel-name { font-size: 32px; font-weight: 800; color: var(--text); letter-spacing: -.02em; line-height: 1; margin-bottom: 4px; }
+  .detail-owner { font-size: 15px; color: var(--text2); margin-bottom: 14px; }
+  .detail-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 28px; }
+
+  .alert-banner { background: var(--red-light); border: 1px solid #fca5a5; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; color: var(--red); }
+
+  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+
+  .info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 28px; }
+  .info-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); transition: box-shadow .15s; }
+  .info-card:hover { box-shadow: var(--shadow-md); }
+  .info-card-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-bottom: 8px; }
+  .info-card-value { font-size: 17px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .info-card-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+
+  .ids-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 28px; box-shadow: var(--shadow); }
+  .id-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .id-value { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; color: var(--accent); }
+
+  .routes-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; margin-bottom: 28px; }
+  .route-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); transition: box-shadow .15s, transform .15s; }
+  .route-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .route-card-header { padding: 14px 18px; background: var(--surface2); border-bottom: 1px solid var(--border2); display: flex; align-items: center; justify-content: space-between; }
+  .route-label { font-size: 14px; font-weight: 700; color: var(--text); }
+  .route-via-badge { font-size: 11px; font-weight: 600; background: var(--gold-light); color: var(--gold); padding: 3px 10px; border-radius: 6px; }
+  .route-direct-badge { font-size: 11px; font-weight: 600; background: var(--green-light); color: var(--green); padding: 3px 10px; border-radius: 6px; }
+  .route-body { padding: 18px; }
+  .route-stat { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border2); }
+  .route-stat:last-child { border-bottom: none; }
+  .route-stat-name { font-size: 13px; color: var(--text2); }
+  .route-stat-value { font-size: 14px; font-weight: 700; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+
+  .speed-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin-bottom: 28px; box-shadow: var(--shadow); }
+  .speed-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .speed-row:last-child { margin-bottom: 0; }
+  .speed-row-label { width: 140px; font-size: 14px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+  .speed-track { flex: 1; height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+  .speed-fill { height: 100%; border-radius: 5px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .speed-fill-max { background: linear-gradient(90deg, var(--accent), #4f8ef7); }
+  .speed-fill-eco { background: linear-gradient(90deg, var(--green), #4ade80); }
+  .speed-val { width: 70px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; color: var(--text); }
+
+  .route-path-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin-bottom: 28px; box-shadow: var(--shadow); }
+  .path-row { display: flex; align-items: center; margin-bottom: 18px; }
+  .path-row:last-child { margin-bottom: 0; }
+  .path-route-label { font-size: 12px; font-weight: 700; color: var(--text3); width: 64px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+  .path-node { display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2; }
+  .path-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; background: var(--surface); }
+  .path-dot.dep { border-color: var(--green); background: var(--green-light); }
+  .path-dot.way { border-color: var(--gold);  background: var(--gold-light); }
+  .path-dot.arr { border-color: var(--accent); background: var(--accent-light); }
+  .path-dot-label { font-size: 10px; font-weight: 600; color: var(--text2); white-space: nowrap; max-width: 80px; text-align: center; }
+  .path-line { flex: 1; height: 2px; background: var(--border); margin-bottom: 18px; position: relative; }
+  .path-line.green  { background: linear-gradient(90deg, var(--green), var(--gold)); }
+  .path-line.direct { background: linear-gradient(90deg, var(--green), var(--accent)); }
+  .path-line::after { content:'▶'; position: absolute; right: -4px; top: -9px; font-size: 10px; color: var(--text3); }
+
+  /* TAB 2 — OVERVIEW */
+  .overview-content { padding: 28px 36px; }
+  .overview-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
+  .overview-top h2 { font-size: 22px; font-weight: 800; color: var(--text); }
+  .overview-top p { font-size: 13px; color: var(--text3); margin-top: 3px; }
+  .search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; box-shadow: var(--shadow); }
+  .search-box input { border: none; outline: none; font-size: 13px; color: var(--text); background: transparent; width: 210px; font-family: 'Inter', sans-serif; }
+  .search-box input::placeholder { color: var(--text3); }
+
+  /* SPEED SUMMARY */
+  .speed-overview { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+  .speed-ov-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
+  .speed-ov-title { font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
+  .speed-ov-list { display: flex; flex-direction: column; gap: 10px; }
+  .speed-ov-row { display: flex; align-items: center; gap: 10px; }
+  .speed-ov-name { font-size: 12px; color: var(--text2); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .speed-ov-bar { width: 64px; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .speed-ov-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #4f8ef7); }
+  .speed-ov-fill-green { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--green), #4ade80); }
+  .speed-ov-fill-dist  { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--purple), #a78bfa); }
+  .speed-ov-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--text); width: 52px; text-align: right; }
+
+  /* TABLE */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow-md); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: var(--surface2); border-bottom: 2px solid var(--border); }
+  th { padding: 13px 16px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); white-space: nowrap; cursor: pointer; user-select: none; transition: color .15s; }
+  th:hover { color: var(--accent); }
+  th.sorted { color: var(--accent); }
+  tbody tr { border-bottom: 1px solid var(--border2); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody tr.alert-row { background: #fff8f8; }
+  tbody tr.alert-row:hover { background: #fee2e2; }
+  td { padding: 13px 16px; color: var(--text); vertical-align: middle; }
+
+  .speed-mini-bar { display: flex; align-items: center; gap: 8px; }
+  .mini-track { width: 56px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .mini-fill-blue  { height:100%; border-radius:3px; background: var(--accent); }
+  .mini-fill-green { height:100%; border-radius:3px; background: var(--green); }
+
+  .route-chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 5px; margin: 2px 2px 2px 0; white-space: nowrap; }
+  .chip-suez   { background: var(--purple-light); color: var(--purple); }
+  .chip-cape   { background: var(--accent2-light); color: var(--accent2); }
+  .chip-panama { background: var(--green-light);  color: var(--green); }
+  .chip-direct { background: var(--accent-light); color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-hex">⚓</div>
+    <div class="logo-text">
+      <h1>Vessel<span>Track</span> VN</h1>
+      <p>Vietnam Survey Fleet · Transit Intelligence</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div class="clock" id="live-time">--:--:-- UTC+7</div>
+  </div>
+</header>
+
+<div class="stats-bar" id="stats-bar"></div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('detail',this)">
+    🛳️ Vessel Detail <span class="tab-badge" id="tab1-badge">14</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('overview',this)">
+    📊 Fleet Overview <span class="tab-badge">Table</span>
+  </button>
+</div>
+
+<!-- TAB 1: DETAIL -->
+<div class="tab-content active" id="tab-detail">
+  <div class="detail-layout">
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">All Vessels (<span id="count-label">14</span>)</span>
+        <div class="filter-group">
+          <button class="filter-btn active" onclick="filterVessels('all',this)">All</button>
+          <button class="filter-btn" onclick="filterVessels('near',this)">Nearby</button>
+          <button class="filter-btn" onclick="filterVessels('far',this)">Long Haul</button>
+        </div>
+      </div>
+      <div id="vessel-list"></div>
+    </div>
+    <div class="detail-panel" id="detail-panel">
+      <div class="detail-empty">
+        <div class="big-icon">🛳️</div>
+        <p>Select a vessel to view details</p>
+        <small>Click any vessel in the list on the left</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: OVERVIEW -->
+<div class="tab-content" id="tab-overview">
+  <div class="overview-content">
+    <div class="overview-top">
+      <div>
+        <h2>Fleet Overview</h2>
+        <p>Speed, route, and transit summary for all 14 survey vessels heading to Ho Chi Minh City</p>
+      </div>
+      <div class="search-box">
+        <span style="font-size:16px">🔍</span>
+        <input type="text" id="search-input" placeholder="Search vessel, owner, flag..." oninput="renderTable()">
+      </div>
+    </div>
+    <div class="speed-overview" id="speed-overview"></div>
+    <div class="table-wrap">
+      <table id="fleet-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable(this,'name')">Vessel Name <span>↕</span></th>
+            <th onclick="sortTable(this,'owner')">Owner <span>↕</span></th>
+            <th onclick="sortTable(this,'flag')">Flag <span>↕</span></th>
+            <th onclick="sortTable(this,'dep')">Departure Port <span>↕</span></th>
+            <th onclick="sortTable(this,'location')">Last Location <span>↕</span></th>
+            <th onclick="sortTable(this,'maxspeed')">Max Speed <span>↕</span></th>
+            <th onclick="sortTable(this,'ecospeed')">Eco Speed <span>↕</span></th>
+            <th>Route Options</th>
+            <th onclick="sortTable(this,'dist')">Shortest Dist. <span>↕</span></th>
+            <th onclick="sortTable(this,'time')">Fastest Transit <span>↕</span></th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const vessels = [
+  { name:"Artemis Odyssey",     owner:"Maritim Research I AS",        mmsi:"257692000", imo:"9335977",  lastLocation:"North Sea",             flag:"NORWAY",           departure:{country:"Norway",    port:"Aalesund"},       maxSpeed:14,   economySpeed:11,   routes:[{via:"Suez Canal",        distance:9527,  time:"36 days 02 hrs"},{via:"Cape of Good Hope",distance:12883,time:"48 days 19 hrs"}], alert:null },
+  { name:"M/V SancoStar",       owner:"Sanco Holding AS",             mmsi:"236483000", imo:"9410313",  lastLocation:"North Sea",             flag:"GIBRALTAR",        departure:{country:"Norway",    port:"Aalesund"},       maxSpeed:14,   economySpeed:10,   routes:[{via:"Suez Canal",        distance:9527,  time:"39 days 17 hrs"},{via:"Cape of Good Hope",distance:12883,time:"53 days 16 hrs"}], alert:null },
+  { name:"M/V SancoSword",      owner:"Sanco Holding AS",             mmsi:"236111902", imo:"9662100",  lastLocation:"North Sea",             flag:"GIBRALTAR",        departure:{country:"Norway",    port:"Aalesund"},       maxSpeed:17,   economySpeed:10,   routes:[{via:"Suez Canal",        distance:9527,  time:"39 days 17 hrs"},{via:"Cape of Good Hope",distance:12883,time:"53 days 16 hrs"}], alert:null },
+  { name:"Thor Alpha",           owner:"Thor",                         mmsi:"231074000", imo:"9458559",  lastLocation:"North Sea",             flag:"FAROE ISLANDS",    departure:{country:"Denmark",   port:"Esberg"},         maxSpeed:11.5, economySpeed:9,    routes:[{via:"Suez Canal",        distance:9170,  time:"42 days 11 hrs"},{via:"Cape of Good Hope",distance:12541,time:"58 days 01 hrs"}], alert:null },
+  { name:"MPSA Island Pride",    owner:"Island Offshore Management AS",mmsi:"257406000", imo:"9630547",  lastLocation:"Gulf of Mexico",        flag:"NORWAY",           departure:{country:"USA",       port:"Port Arthur"},    maxSpeed:null, economySpeed:11,   routes:[{via:"Panama Canal",      distance:11342, time:"42 days 23 hrs"}],                                                            alert:null },
+  { name:"Subsea Responder IV",  owner:"Hydra Subsea",                 mmsi:"538009699", imo:"9400693",  lastLocation:"Gulf of Mexico",        flag:"MARSHALL ISLANDS", departure:{country:"USA",       port:"Port Arthur"},    maxSpeed:10,   economySpeed:9,    routes:[{via:"Panama Canal",      distance:11342, time:"52 days 12 hrs"}],                                                            alert:null },
+  { name:"Oceanic Champion",     owner:"Vestland Offshore",            mmsi:"258739000", imo:"9085211",  lastLocation:"E Coast S. America",    flag:"NORWAY",           departure:{country:"Brazil",    port:"Rio de Janeiro"}, maxSpeed:16.5, economySpeed:11.2, routes:[{via:"Cape of Good Hope", distance:9387,  time:"34 days 22 hrs"}],                                                            alert:null },
+  { name:"SW TASMAN",            owner:"Shearwater",                   mmsi:"212593000", imo:"9488542",  lastLocation:"Riau Archipelago",      flag:"CYPRUS",           departure:{country:"Singapore", port:"Singapore"},      maxSpeed:13,   economySpeed:11,   routes:[{via:null,                distance:646,   time:"2 days 11 hrs"}],                                                             alert:null },
+  { name:"MEO RANGER",           owner:"Miclyn Express Offshore",      mmsi:"533132238", imo:"9688726",  lastLocation:"Malacca Strait",        flag:"MALAYSIA",         departure:{country:"Malaysia",  port:"Malacca"},        maxSpeed:13.5, economySpeed:11,   routes:[{via:null,                distance:768,   time:"2 days 22 hrs"}],                                                             alert:null },
+  { name:"Executive Excellence", owner:"Executive Offshore",           mmsi:"533130820", imo:"9745055",  lastLocation:"Riau Archipelago",      flag:"MALAYSIA",         departure:{country:"Malaysia",  port:"Labuan"},         maxSpeed:14.1, economySpeed:11,   routes:[{via:null,                distance:698,   time:"2 days 15 hrs"}],                                                             alert:null },
+  { name:"MMA Valour",           owner:"MMA Offshore",                 mmsi:"533180021", imo:"9651929",  lastLocation:"Singapore Area",        flag:"MALAYSIA",         departure:{country:"Singapore", port:"Singapore"},      maxSpeed:14,   economySpeed:10,   routes:[{via:null,                distance:646,   time:"2 days 17 hrs"}],                                                             alert:null },
+  { name:"MMA VIGILANT",         owner:"MMA Offshore",                 mmsi:"563580000", imo:"9651931",  lastLocation:"South China Sea",       flag:"SINGAPORE",        departure:{country:"Taiwan",    port:"Kaohsiung"},      maxSpeed:14,   economySpeed:10,   routes:[{via:null,                distance:1121,  time:"4 days 16 hrs"}],                                                             alert:null },
+  { name:"OCEANIC VEGA",         owner:"Shearwater",                   mmsi:"257728000", imo:"9459553",  lastLocation:"Riau Archipelago",      flag:"NORWAY",           departure:{country:"Malaysia",  port:"Labuan"},         maxSpeed:17,   economySpeed:13,   routes:[{via:null,                distance:698,   time:"2 days 06 hrs"}],                                                             alert:null },
+  { name:"SW Cook",              owner:"Shearwater",                   mmsi:"210624000", imo:"9488554",  lastLocation:"Singapore Area",        flag:"CYPRUS",           departure:{country:"Singapore", port:"Singapore"},      maxSpeed:13,   economySpeed:11,   routes:[{via:null,                distance:646,   time:"2 days 11 hrs"}],                                                             alert:"Out of range since 2025-03-31 21:11 (UTC+8)" }
+];
+
+function getMinDist(v){ return Math.min(...v.routes.map(r=>r.distance)); }
+function getRangeCat(v){ const d=getMinDist(v); if(d<=800)return'near'; if(d<=5000)return'mid'; return'far'; }
+function getRangeTag(v){ const c=getRangeCat(v); if(c==='near')return{cls:'tag-near',text:'NEARBY'}; if(c==='mid')return{cls:'tag-mid',text:'REGIONAL'}; return{cls:'tag-far',text:'LONG HAUL'}; }
+
+function getRouteChip(r){
+  if(!r.via) return`<span class="route-chip chip-direct">Direct</span>`;
+  if(r.via.includes('Suez'))   return`<span class="route-chip chip-suez">Suez Canal</span>`;
+  if(r.via.includes('Panama')) return`<span class="route-chip chip-panama">Panama Canal</span>`;
+  if(r.via.includes('Cape'))   return`<span class="route-chip chip-cape">Cape of Good Hope</span>`;
+  return`<span class="route-chip chip-direct">${r.via}</span>`;
+}
+
+function parseDays(t){ const m=t.match(/(\d+)\s*day/),h=t.match(/(\d+)\s*hr/); return(m?+m[1]:0)*24+(h?+h[1]:0); }
+
+/* STATS */
+function renderStats(){
+  const near=vessels.filter(v=>getRangeCat(v)==='near').length;
+  const far =vessels.filter(v=>getRangeCat(v)==='far').length;
+  const mid =vessels.filter(v=>getRangeCat(v)==='mid').length;
+  const alerts=vessels.filter(v=>v.alert).length;
+  const owners=new Set(vessels.map(v=>v.owner)).size;
+  document.getElementById('stats-bar').innerHTML=`
+    <div class="stat-item"><div class="stat-label">Total Vessels</div><div class="stat-value" style="color:var(--accent)">${vessels.length}</div><div class="stat-sub">${owners} operators</div></div>
+    <div class="stat-item"><div class="stat-label">Nearby (&lt;800 NM)</div><div class="stat-value" style="color:var(--green)">${near}</div><div class="stat-sub">SE Asia</div></div>
+    <div class="stat-item"><div class="stat-label">Regional</div><div class="stat-value" style="color:var(--accent)">${mid}</div><div class="stat-sub">Asia-Pacific</div></div>
+    <div class="stat-item"><div class="stat-label">Long Haul</div><div class="stat-value" style="color:var(--accent2)">${far}</div><div class="stat-sub">Intercontinental</div></div>
+    <div class="stat-item"><div class="stat-label">Alerts</div><div class="stat-value" style="color:${alerts?'var(--red)':'var(--text3)'}">${alerts}</div><div class="stat-sub">${alerts?'Out of range':'All clear ✓'}</div></div>`;
+}
+
+/* TABS */
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+/* SIDEBAR */
+let activeFilter='all', activeVessel=null;
+function filterVessels(type,btn){
+  activeFilter=type;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderList();
+}
+
+function renderList(){
+  let filtered=vessels;
+  if(activeFilter==='near') filtered=vessels.filter(v=>getRangeCat(v)==='near'||getRangeCat(v)==='mid');
+  if(activeFilter==='far')  filtered=vessels.filter(v=>getRangeCat(v)==='far');
+  document.getElementById('count-label').textContent=filtered.length;
+  document.getElementById('vessel-list').innerHTML=filtered.map(v=>{
+    const rt=getRangeTag(v), isActive=activeVessel&&activeVessel.name===v.name, r=v.routes[0];
+    return`<div class="vessel-card ${isActive?'active':''}" onclick="selectVessel(${vessels.indexOf(v)})">
+      <div class="vc-top"><div class="vessel-name">${v.name}${v.alert?' ⚠️':''}</div><span class="tag ${rt.cls}">${rt.text}</span></div>
+      <div class="vessel-owner">${v.owner}</div>
+      <div class="vessel-tags"><span class="tag tag-flag">${v.flag}</span>${v.alert?'<span class="tag tag-warn">ALERT</span>':''}</div>
+      <div class="vessel-route-preview">
+        <span>${v.departure.port}</span><span class="arrow"> → </span>
+        ${r.via?`<span style="color:var(--gold)">${r.via}</span><span class="arrow"> → </span>`:''}
+        <span style="color:var(--accent)">HCMC</span>
+        <span style="margin-left:auto;font-weight:700;color:var(--text)">${r.distance.toLocaleString()} NM</span>
+      </div></div>`;
+  }).join('');
+}
+
+function selectVessel(idx){ activeVessel=vessels[idx]; renderList(); renderDetail(activeVessel); }
+
+function renderDetail(v){
+  const rt=getRangeTag(v);
+  const maxPct=v.maxSpeed?(v.maxSpeed/20*100):0, ecoPct=v.economySpeed/20*100;
+  const routesHtml=v.routes.map((r,i)=>`
+    <div class="route-card">
+      <div class="route-card-header">
+        <span class="route-label">Route ${String.fromCharCode(65+i)}</span>
+        ${r.via?`<span class="route-via-badge">via ${r.via}</span>`:`<span class="route-direct-badge">Direct</span>`}
+      </div>
+      <div class="route-body">
+        <div class="route-stat"><span class="route-stat-name">📏 Distance</span><span class="route-stat-value">${r.distance.toLocaleString()} NM</span></div>
+        <div class="route-stat"><span class="route-stat-name">⏱ Transit Time</span><span class="route-stat-value">${r.time}</span></div>
+        <div class="route-stat"><span class="route-stat-name">⚡ Eco Speed</span><span class="route-stat-value">${v.economySpeed} kn</span></div>
+      </div></div>`).join('');
+  const pathHtml=v.routes.map((r,i)=>r.via?`
+    <div class="path-row">
+      <div class="path-route-label">Route ${String.fromCharCode(65+i)}</div>
+      <div class="path-node"><div class="path-dot dep"></div><div class="path-dot-label">${v.departure.port}</div></div>
+      <div class="path-line green"></div>
+      <div class="path-node"><div class="path-dot way"></div><div class="path-dot-label">${r.via}</div></div>
+      <div class="path-line green"></div>
+      <div class="path-node"><div class="path-dot arr"></div><div class="path-dot-label">Ho Chi Minh City</div></div>
+    </div>`:`
+    <div class="path-row">
+      <div class="path-route-label">Route ${String.fromCharCode(65+i)}</div>
+      <div class="path-node"><div class="path-dot dep"></div><div class="path-dot-label">${v.departure.port}</div></div>
+      <div class="path-line direct"></div>
+      <div class="path-node"><div class="path-dot arr"></div><div class="path-dot-label">Ho Chi Minh City</div></div>
+    </div>`).join('');
+  document.getElementById('detail-panel').innerHTML=`
+    ${v.alert?`<div class="alert-banner">⚠️ <span>${v.alert}</span></div>`:''}
+    <div style="margin-bottom:28px">
+      <div class="detail-vessel-name">${v.name}</div>
+      <div class="detail-owner">${v.owner}</div>
+      <div class="detail-badges">
+        <span class="tag ${rt.cls}">${rt.text}</span>
+        <span class="tag tag-flag">🏴 ${v.flag}</span>
+        <span class="tag tag-purple">📍 ${v.lastLocation}</span>
+        ${v.alert?'<span class="tag tag-warn">⚠️ ALERT</span>':''}
+      </div></div>
+    <div class="section-title">Vessel Identifiers</div>
+    <div class="ids-grid">
+      <div><div class="id-label">MMSI</div><div class="id-value">${v.mmsi}</div></div>
+      <div><div class="id-label">IMO</div><div class="id-value">${v.imo}</div></div>
+      <div><div class="id-label">Flag State</div><div class="id-value" style="color:var(--gold)">${v.flag}</div></div>
+      <div><div class="id-label">Last Position</div><div class="id-value" style="color:var(--text2)">${v.lastLocation}</div></div>
+    </div>
+    <div class="section-title">Journey</div>
+    <div class="info-grid">
+      <div class="info-card"><div class="info-card-label">🛫 Port of Departure</div><div class="info-card-value">${v.departure.port}</div><div class="info-card-sub">${v.departure.country}</div></div>
+      <div class="info-card" style="display:flex;align-items:center;justify-content:center;border-style:dashed">
+        <div style="text-align:center"><div style="font-size:30px;color:var(--accent)">→</div><div style="font-size:12px;color:var(--text3);margin-top:4px">${v.routes.length} route${v.routes.length>1?'s':''} available</div></div>
+      </div>
+      <div class="info-card"><div class="info-card-label">🛬 Port of Arrival</div><div class="info-card-value" style="color:var(--accent)">Ho Chi Minh City</div><div class="info-card-sub">Vietnam</div></div>
+    </div>
+    <div class="section-title">Route Visualization</div>
+    <div class="route-path-card">${pathHtml}</div>
+    <div class="section-title">Speed Profile</div>
+    <div class="speed-card">
+      <div class="speed-row">
+        <div class="speed-row-label">Max Speed</div>
+        <div class="speed-track"><div class="speed-fill speed-fill-max" style="width:${maxPct}%"></div></div>
+        <div class="speed-val">${v.maxSpeed?v.maxSpeed+' kn':'N/A'}</div>
+      </div>
+      <div class="speed-row">
+        <div class="speed-row-label">Economy Speed</div>
+        <div class="speed-track"><div class="speed-fill speed-fill-eco" style="width:${ecoPct}%"></div></div>
+        <div class="speed-val">${v.economySpeed} kn</div>
+      </div>
+    </div>
+    <div class="section-title">Route Options</div>
+    <div class="routes-grid">${routesHtml}</div>`;
+}
+
+/* CLOCK */
+function updateClock(){
+  const u=new Date(Date.now()+7*3600000);
+  document.getElementById('live-time').textContent=`${String(u.getUTCHours()).padStart(2,'0')}:${String(u.getUTCMinutes()).padStart(2,'0')}:${String(u.getUTCSeconds()).padStart(2,'0')} UTC+7`;
+}
+setInterval(updateClock,1000); updateClock();
+
+/* TABLE */
+let sortKey='name', sortAsc=true;
+function sortTable(th,key){
+  if(sortKey===key) sortAsc=!sortAsc; else{ sortKey=key; sortAsc=true; }
+  document.querySelectorAll('th').forEach(t=>t.classList.remove('sorted'));
+  th.classList.add('sorted'); renderTable();
+}
+
+function renderTable(){
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  let data=[...vessels].filter(v=>!q||v.name.toLowerCase().includes(q)||v.owner.toLowerCase().includes(q)||v.flag.toLowerCase().includes(q)||v.departure.port.toLowerCase().includes(q));
+  data.sort((a,b)=>{
+    const vals={
+      name:[a.name,b.name], owner:[a.owner,b.owner], flag:[a.flag,b.flag],
+      dep:[a.departure.port,b.departure.port], location:[a.lastLocation,b.lastLocation],
+      maxspeed:[a.maxSpeed||0,b.maxSpeed||0], ecospeed:[a.economySpeed,b.economySpeed],
+      dist:[getMinDist(a),getMinDist(b)], time:[parseDays(a.routes[0].time),parseDays(b.routes[0].time)]
+    };
+    const[av,bv]=vals[sortKey]||vals.name;
+    if(typeof av==='string') return sortAsc?av.localeCompare(bv):bv.localeCompare(av);
+    return sortAsc?av-bv:bv-av;
+  });
+  document.getElementById('table-body').innerHTML=data.map(v=>{
+    const rt=getRangeTag(v), minDist=getMinDist(v);
+    const maxPct=v.maxSpeed?(v.maxSpeed/20*100):0, ecoPct=v.economySpeed/20*100;
+    const best=v.routes.reduce((b,r)=>parseDays(r.time)<parseDays(b.time)?r:b);
+    return`<tr class="${v.alert?'alert-row':''}">
+      <td><div style="font-weight:700;font-size:14px">${v.name}</div><div style="margin-top:3px"><span class="tag ${rt.cls}">${rt.text}</span></div></td>
+      <td style="color:var(--text2)">${v.owner}</td>
+      <td><span class="tag tag-flag">${v.flag}</span></td>
+      <td>${v.departure.port}<div style="font-size:11px;color:var(--text3)">${v.departure.country}</div></td>
+      <td style="font-size:12px;color:var(--text2)">${v.lastLocation}</td>
+      <td><div class="speed-mini-bar"><div class="mini-track"><div class="mini-fill-blue" style="width:${maxPct}%"></div></div><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700">${v.maxSpeed?v.maxSpeed+' kn':'N/A'}</span></div></td>
+      <td><div class="speed-mini-bar"><div class="mini-track"><div class="mini-fill-green" style="width:${ecoPct}%"></div></div><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700">${v.economySpeed} kn</span></div></td>
+      <td>${v.routes.map(r=>getRouteChip(r)).join('')}</td>
+      <td><div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700">${minDist.toLocaleString()} NM</div><div style="font-size:11px;color:var(--text3)">${v.routes[0].via?'via '+v.routes[0].via:'Direct'}</div></td>
+      <td><div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700">${best.time}</div><div style="font-size:11px;color:var(--text3)">${best.via?'via '+best.via:'Direct'}</div></td>
+      <td>${v.alert?`<span style="color:var(--red);font-size:12px;font-weight:700" title="${v.alert}">⚠️ Alert</span>`:`<span style="color:var(--green);font-size:13px;font-weight:700">✓ OK</span>`}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSpeedOverview(){
+  const byMax=[...vessels].filter(v=>v.maxSpeed).sort((a,b)=>b.maxSpeed-a.maxSpeed).slice(0,5);
+  const byEco=[...vessels].sort((a,b)=>b.economySpeed-a.economySpeed).slice(0,5);
+  const byDist=[...vessels].sort((a,b)=>getMinDist(a)-getMinDist(b)).slice(0,5);
+  function rows(arr,valFn,max,fillClass){
+    return arr.map(v=>`<div class="speed-ov-row">
+      <div class="speed-ov-name" title="${v.name}">${v.name}</div>
+      <div class="speed-ov-bar"><div class="${fillClass}" style="width:${valFn(v)/max*100}%"></div></div>
+      <div class="speed-ov-val">${valFn(v)}</div></div>`).join('');
+  }
+  document.getElementById('speed-overview').innerHTML=`
+    <div class="speed-ov-card">
+      <div class="speed-ov-title">🏎️ Top Max Speed (knots)</div>
+      <div class="speed-ov-list">${rows(byMax,v=>v.maxSpeed,20,'speed-ov-fill')}</div>
+    </div>
+    <div class="speed-ov-card">
+      <div class="speed-ov-title">⚡ Top Economy Speed (knots)</div>
+      <div class="speed-ov-list">${rows(byEco,v=>v.economySpeed,20,'speed-ov-fill-green')}</div>
+    </div>
+    <div class="speed-ov-card">
+      <div class="speed-ov-title">📍 Shortest Distance to HCMC (NM)</div>
+      <div class="speed-ov-list">${rows(byDist,v=>getMinDist(v),12000,'speed-ov-fill-dist')}</div>
+    </div>`;
+}
+
+renderStats(); renderList(); renderTable(); renderSpeedOverview();
+</script>
+</body>
+</html>
